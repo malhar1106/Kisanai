@@ -1,0 +1,851 @@
+<title>Kisan AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one-column phone app with a bottom tab bar (Home, Ask, Scan, e-Bazaar, More).
+   Type: Mukta covers Latin and Devanagari, so English, Hindi and Marathi share one voice. */
+:root{
+  --bg:#F1F5EC; --surface:#FFFFFF; --surface2:#E6EDDD; --ink:#15261A; --muted:#566559; --line:#D3DEC8;
+  --green:#1D6B3B; --green-ink:#FFFFFF; --green-text:#1D6B3B;
+  --gold:#E3A112; --gold-soft:#FBEFC9; --gold-text:#7A5600;
+  --clay:#A8421F; --clay-soft:#F6DFD6; --good-soft:#DCEFD9;
+  --font:"Mukta","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --tabh:calc(64px + env(safe-area-inset-bottom,0px));
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1710; --surface:#162219; --surface2:#1E2F23; --ink:#E6EFE3; --muted:#9DB0A0; --line:#2A3C2E;
+    --green:#2E8F55; --green-ink:#FFFFFF; --green-text:#7FD39B;
+    --gold:#E3A112; --gold-soft:#3A2F10; --gold-text:#F2C24F;
+    --clay:#EE9A7C; --clay-soft:#3A1E15; --good-soft:#1E3A25;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1710; --surface:#162219; --surface2:#1E2F23; --ink:#E6EFE3; --muted:#9DB0A0; --line:#2A3C2E;
+  --green:#2E8F55; --green-ink:#FFFFFF; --green-text:#7FD39B;
+  --gold:#E3A112; --gold-soft:#3A2F10; --gold-text:#F2C24F;
+  --clay:#EE9A7C; --clay-soft:#3A1E15; --good-soft:#1E3A25;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-text-size-adjust:100%}
+.app{max-width:520px;margin:0 auto;padding-block:12px calc(var(--tabh) + 100px)}
+button{font:inherit;color:inherit;cursor:pointer}
+h1{font-size:26px;line-height:1.2;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:15px;margin:0 0 6px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+h3{font-size:18px;margin:0;font-weight:700;line-height:1.25}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:14px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;align-items:center;gap:10px}
+.rowb{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:21px;color:var(--green-text)}
+.langs,.seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px}
+.langs button,.seg button{border:0;background:transparent;padding:6px 10px;border-radius:9px;font-weight:700;min-width:44px;min-height:38px}
+.seg{width:100%}.seg button{flex:1}
+.langs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--green);color:var(--green-ink)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tip{background:var(--gold-soft);border-color:transparent}
+.tip h2{color:var(--gold-text)}
+.note{font-size:14px;color:var(--muted)}
+.note.bad{color:var(--clay)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;
+  border:1px solid var(--green);background:var(--green);color:var(--green-ink);font-weight:700}
+.btn.ghost{background:transparent;color:var(--green-text);border-color:var(--line)}
+.btn.small{min-height:40px;padding:0 12px;font-size:15px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn[aria-pressed=true]{background:var(--good-soft);border-color:var(--green)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px;width:100%;min-width:0}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--good-soft);color:var(--green-text);white-space:nowrap}
+.badge.warn{background:var(--gold-soft);color:var(--gold-text)}
+.badge.bad{background:var(--clay-soft);color:var(--clay)}
+
+/* home */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qa{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);min-height:120px}
+.qa b{font-size:17px;line-height:1.2}
+.qa span{font-size:14px;color:var(--muted);line-height:1.3}
+.qa .ic{width:28px;height:28px;color:var(--green-text)}
+.qa.primary{background:var(--green);border-color:var(--green);color:var(--green-ink)}
+.qa.primary span,.qa.primary .ic{color:var(--green-ink);opacity:.9}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.pc{flex:none;min-width:118px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pc b{display:block;font-weight:600;font-size:15px}
+.pc .v{font-variant-numeric:tabular-nums;font-weight:800;font-size:19px}
+
+/* chat */
+.log{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;scroll-margin-bottom:calc(var(--tabh) + 120px)}
+.msg.user{align-self:flex-end;background:var(--green);color:var(--green-ink);border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.pending{color:var(--muted)}
+.msg .acts{display:flex;margin-top:6px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--green-text);flex:none}
+.icon-btn.solid{background:var(--green);border-color:var(--green);color:var(--green-ink)}
+.icon-btn.on{background:var(--clay);border-color:var(--clay);color:#fff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--clay) 25%,transparent)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;min-height:40px;font-size:15px;text-align:left}
+.chip[aria-pressed=true]{background:var(--green);color:var(--green-ink);border-color:var(--green)}
+.dock{position:fixed;left:0;right:0;bottom:var(--tabh);background:var(--bg);border-top:1px solid var(--line);
+  padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));z-index:5}
+.dock-in{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.dock-row{display:flex;gap:8px;align-items:center}
+.dock-row input{flex:1}
+
+/* scan */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:180px;border:2px dashed var(--line);border-radius:14px;padding:16px;background:var(--surface)}
+.drop img{max-width:100%;max-height:260px;border-radius:10px;display:block}
+.spin{width:20px;height:20px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.icon-btn.on{animation:none}}
+.res h4{margin:14px 0 4px;font-size:15px;color:var(--green-text)}
+.res ul{margin:0;padding-left:20px}.res li{margin:3px 0}
+
+/* bazaar */
+.lst{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.price{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.price small{font-size:14px;font-weight:600;color:var(--muted)}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.step button{width:44px;height:44px;border:0;background:var(--surface2)}
+.step output{min-width:70px;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+.sum{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.sum.total{font-weight:800;font-size:18px;border-top:1px solid var(--line);padding-top:8px}
+.form{display:flex;flex-direction:column;gap:12px}
+
+/* more */
+details{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px}
+summary{padding:12px 0;font-weight:700;cursor:pointer}
+details ul{margin:0 0 12px;padding-left:20px}
+details li{margin:4px 0}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:6;
+  padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.tabs-in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:0;background:transparent;border-radius:12px;color:var(--muted);font-size:12.5px;font-weight:600;min-width:0}
+.tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab[aria-current=page]{color:var(--green-text);background:var(--good-soft)}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.8"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 9h16l-1.5 11h-13zM8 9a4 4 0 0 1 8 0"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-6z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l9-9"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h3l2 11h10l2-8H7"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><svg class="ic" width="24" height="24"><use href="#i-leaf"/></svg><span>Kisan AI</span></div>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-lang="en" aria-pressed="true">EN</button>
+      <button data-lang="hi" aria-pressed="false">हिं</button>
+      <button data-lang="mr" aria-pressed="false">मरा</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="s-home" class="stack">
+      <div class="stack" style="gap:4px">
+        <h1 data-i18n="greet"></h1>
+        <p class="muted" data-i18n="greet_s"></p>
+      </div>
+      <div class="grid2">
+        <button class="qa primary" data-go="ask"><svg class="ic"><use href="#i-chat"/></svg><b data-i18n="qa_ask"></b><span data-i18n="qa_ask_s"></span></button>
+        <button class="qa" data-go="scan"><svg class="ic"><use href="#i-camera"/></svg><b data-i18n="qa_scan"></b><span data-i18n="qa_scan_s"></span></button>
+        <button class="qa" data-go="bazaar" data-view="buy"><svg class="ic"><use href="#i-bag"/></svg><b data-i18n="qa_buy"></b><span data-i18n="qa_buy_s"></span></button>
+        <button class="qa" data-go="bazaar" data-view="sell"><svg class="ic"><use href="#i-leaf"/></svg><b data-i18n="qa_sell"></b><span data-i18n="qa_sell_s"></span></button>
+      </div>
+      <div>
+        <h2 data-i18n="prices_h"></h2>
+        <div class="strip" id="strip"></div>
+        <p class="note" data-i18n="sample_note" style="margin-top:4px"></p>
+      </div>
+      <div class="card tip"><h2 data-i18n="tip_h"></h2><p id="tip"></p></div>
+      <div class="card"><h2 data-i18n="help_h"></h2><p><b>1800-180-1551</b> <span class="muted" data-i18n="help_s"></span></p></div>
+    </section>
+
+    <!-- ASK -->
+    <section id="s-ask" class="stack" hidden>
+      <div class="rowb">
+        <h1 data-i18n="ask_title"></h1>
+        <button class="btn ghost small" id="autospeak" aria-pressed="false"><svg class="ic"><use href="#i-speaker"/></svg><span data-i18n="read_aloud"></span></button>
+      </div>
+      <div class="log" id="log" aria-live="polite"><div class="msg ai" id="welcome"></div></div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <!-- SCAN -->
+    <section id="s-scan" class="stack" hidden>
+      <h1 data-i18n="scan_title"></h1>
+      <div class="drop" id="drop">
+        <svg class="ic" width="34" height="34" style="width:34px;height:34px;color:var(--green-text)"><use href="#i-camera"/></svg>
+        <p class="muted" id="drop-hint" data-i18n="scan_hint"></p>
+        <img id="preview" alt="" hidden>
+      </div>
+      <div class="grid2">
+        <button class="btn ghost" id="b-take"><svg class="ic"><use href="#i-camera"/></svg><span data-i18n="btn_take"></span></button>
+        <button class="btn ghost" id="b-pick"><svg class="ic"><use href="#i-image"/></svg><span data-i18n="btn_pick"></span></button>
+      </div>
+      <input type="file" id="f-take" accept="image/*" capture="environment" hidden>
+      <input type="file" id="f-pick" accept="image/*" hidden>
+      <label><span data-i18n="crop_opt"></span><input id="crop" type="text" data-ph="crop_ph" autocomplete="off"></label>
+      <div class="row">
+        <button class="btn block" id="analyze" disabled><svg class="ic"><use href="#i-leaf"/></svg><span data-i18n="btn_analyze"></span></button>
+        <button class="btn ghost" id="scan-stop" hidden><svg class="ic"><use href="#i-stop"/></svg></button>
+      </div>
+      <div id="result" aria-live="polite"></div>
+    </section>
+
+    <!-- E-BAZAAR -->
+    <section id="s-bazaar" class="stack" hidden>
+      <div class="stack" style="gap:4px">
+        <h1 data-i18n="bz_title"></h1>
+        <p class="muted" data-i18n="bz_note"></p>
+      </div>
+      <div class="seg" role="group">
+        <button id="seg-buy" aria-pressed="true" data-i18n="buy"></button>
+        <button id="seg-sell" aria-pressed="false" data-i18n="sell"></button>
+      </div>
+      <div id="bz-buy" class="stack">
+        <div class="chips" id="filters"></div>
+        <div class="lst" id="listings"></div>
+        <p class="note" data-i18n="sample_note"></p>
+      </div>
+      <div id="bz-cart" class="stack" hidden></div>
+      <div id="bz-sell" class="stack" hidden>
+        <div class="card form">
+          <h3 data-i18n="sell_h"></h3>
+          <label><span data-i18n="f_crop"></span><select id="sl-crop"></select></label>
+          <div class="card" style="background:var(--surface2);border:0">
+            <p class="small muted" data-i18n="fair_range"></p>
+            <p id="sl-range" style="font-weight:800;font-variant-numeric:tabular-nums"></p>
+          </div>
+          <label><span data-i18n="f_qty"></span><input id="sl-qty" type="number" inputmode="decimal" min="1" step="1" placeholder="50"></label>
+          <label><span data-i18n="f_price"></span><input id="sl-price" type="number" inputmode="decimal" min="1" step="10" placeholder="2600"></label>
+          <label><span data-i18n="f_place"></span><input id="sl-place" type="text" autocomplete="off" placeholder="Baramati, Pune"></label>
+          <p id="sl-msg" class="note" aria-live="polite"></p>
+          <button class="btn block" id="sl-go"><span data-i18n="publish"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MORE -->
+    <section id="s-more" class="stack" hidden>
+      <h1 data-i18n="about_h"></h1>
+      <p data-i18n="about_p"></p>
+      <h2 style="margin-top:8px">App requirements</h2>
+      <details open>
+        <summary>Features in this prototype</summary>
+        <ul>
+          <li>AI farm assistant with text and voice questions, spoken answers, and English, Hindi and Marathi.</li>
+          <li>Crop doctor: photo of a leaf in, likely problem, severity, low-cost steps, chemical options (no doses) and prevention out.</li>
+          <li>e-Bazaar: buyers browse grain listings from farmers, add kilograms to a cart and place an order. Farmers list grain with a price check against a fair range.</li>
+          <li>Fair price rule: a listing above the fair range for that grain cannot be published.</li>
+          <li>Sample data only. Prices, farmers and orders are demo values; nothing is paid or shipped.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Needed before a real launch</summary>
+        <ul>
+          <li>Sign-in by mobile number and OTP, with separate farmer and buyer roles.</li>
+          <li>Server and database for listings, orders and users (for example Firebase or Supabase), with image storage.</li>
+          <li>AI calls routed through your own server so the API key stays private; rate limits and cost caps.</li>
+          <li>Live mandi prices (Agmarknet / data.gov.in or eNAM) to drive the fair range, plus weather from IMD or OpenWeather.</li>
+          <li>Payments by UPI or a gateway such as Razorpay, order tracking, delivery partner or pickup points, and refunds.</li>
+          <li>Seller verification (Aadhaar-based eKYC or bank check) and buyer ratings.</li>
+          <li>Push notifications and SMS or WhatsApp alerts for orders and disease warnings.</li>
+          <li>Legal and policy: FSSAI registration for packaged food, GST where applicable, consumer-protection rules for e-commerce, a privacy policy and consent under the DPDP Act 2023.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Phone permissions</summary>
+        <ul>
+          <li>Camera, to photograph affected plants.</li>
+          <li>Microphone, for voice questions.</li>
+          <li>Photos or storage, to pick an existing picture.</li>
+          <li>Location (optional), for local weather, mandi and nearby buyers.</li>
+          <li>Notifications (optional), for order and alert updates.</li>
+          <li>Internet access.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Quality and safety requirements</summary>
+        <ul>
+          <li>Works on low-end phones and weak networks: small images, cached prices, retry on failure.</li>
+          <li>Large touch targets, high contrast, local languages and voice for low-literacy users.</li>
+          <li>AI advice is guidance only. It never gives exact pesticide doses and tells the farmer to confirm with a local KVK or agriculture officer.</li>
+          <li>Photos are used only to analyse the crop; ask consent before storing them.</li>
+          <li>Clear price display per kilogram and per quintal, with the market reference shown beside every listing.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Suggested tech stack</summary>
+        <ul>
+          <li>App: Flutter or React Native for Android first.</li>
+          <li>Backend: Firebase (Auth, Firestore, Storage, Cloud Messaging) or Supabase.</li>
+          <li>AI: Claude API with vision for the assistant and disease photos; on-device speech-to-text and text-to-speech for voice.</li>
+          <li>Data: Agmarknet / eNAM prices, IMD weather.</li>
+          <li>Payments: UPI intent or Razorpay.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+</div>
+
+<!-- composer for the Ask screen -->
+<div class="dock" id="composer" hidden>
+  <div class="dock-in">
+    <p class="note" id="micnote" hidden></p>
+    <form class="dock-row" id="askform" autocomplete="off">
+      <button type="button" class="icon-btn" id="mic" aria-label="Voice"><svg class="ic"><use href="#i-mic"/></svg></button>
+      <input id="q" type="text" data-ph="ask_ph" enterkeyhint="send">
+      <button type="submit" class="icon-btn solid" id="send" aria-label="Send"><svg class="ic"><use href="#i-send"/></svg></button>
+      <button type="button" class="icon-btn solid" id="stop" aria-label="Stop" hidden><svg class="ic"><use href="#i-stop"/></svg></button>
+    </form>
+  </div>
+</div>
+
+<!-- cart bar for e-Bazaar -->
+<div class="dock" id="cartbar" hidden>
+  <div class="dock-in">
+    <button class="btn block" id="open-cart"><svg class="ic"><use href="#i-cart"/></svg><span id="cartbar-txt"></span></button>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Main">
+  <div class="tabs-in">
+    <button class="tab" data-tab="home"><svg class="ic"><use href="#i-home"/></svg><span data-i18n="nav_home"></span></button>
+    <button class="tab" data-tab="ask"><svg class="ic"><use href="#i-chat"/></svg><span data-i18n="nav_ask"></span></button>
+    <button class="tab" data-tab="scan"><svg class="ic"><use href="#i-camera"/></svg><span data-i18n="nav_scan"></span></button>
+    <button class="tab" data-tab="bazaar"><svg class="ic"><use href="#i-bag"/></svg><span data-i18n="nav_bazaar"></span></button>
+    <button class="tab" data-tab="more"><svg class="ic"><use href="#i-more"/></svg><span data-i18n="nav_more"></span></button>
+  </div>
+</nav>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- languages ---------- */
+var LANGS={en:{name:'English',tts:'en-IN',stt:'en-IN',dict:null},hi:{name:'Hindi (हिन्दी)',tts:'hi-IN',stt:'hi-IN',dict:'hi'},mr:{name:'Marathi (मराठी)',tts:'mr-IN',stt:'mr-IN',dict:'mr'}};
+var lang=LS.get('ka_lang','en'); if(!LANGS[lang]) lang='en';
+var ROWS=[
+['nav_home','Home','होम','होम'],['nav_ask','Ask','पूछें','विचारा'],['nav_scan','Scan','जाँच','तपासा'],['nav_bazaar','e-Bazaar','ई-बाज़ार','ई-बाजार'],['nav_more','More','और','अधिक'],
+['greet','Namaste, farmer','नमस्ते, किसान भाई','नमस्कार, शेतकरी बंधू'],
+['greet_s','What would you like to do today?','आज आप क्या करना चाहेंगे?','आज तुम्हाला काय करायचे आहे?'],
+['qa_ask','Ask Kisan AI','किसान AI से पूछें','किसान AI ला विचारा'],
+['qa_ask_s','Crop advice by text or voice','टाइप करके या बोलकर सलाह','टाइप करून किंवा बोलून सल्ला'],
+['qa_scan','Scan a crop','फसल की फोटो जाँचें','पिकाचा फोटो तपासा'],
+['qa_scan_s','Find disease from a photo','फोटो से रोग पहचानें','फोटोवरून रोग ओळखा'],
+['qa_buy','Buy grains','अनाज खरीदें','धान्य खरेदी करा'],
+['qa_buy_s','Direct from farmers','सीधे किसान से','थेट शेतकऱ्याकडून'],
+['qa_sell','Sell your grain','अपना अनाज बेचें','तुमचे धान्य विका'],
+['qa_sell_s','Set a fair price','सही दाम तय करें','योग्य भाव ठरवा'],
+['prices_h','Reference prices, ₹ per quintal','संदर्भ भाव, ₹ प्रति क्विंटल','संदर्भ भाव, ₹ प्रति क्विंटल'],
+['sample_note','Sample prices and listings for demonstration.','प्रदर्शन के लिए नमूना भाव और लिस्टिंग।','प्रदर्शनासाठी नमुना भाव आणि याद्या.'],
+['tip_h','Tip of the day','आज की सलाह','आजचा सल्ला'],
+['help_h','Kisan Call Centre','किसान कॉल सेंटर','किसान कॉल सेंटर'],
+['help_s','toll free','टोल फ्री','टोल फ्री'],
+['ask_title','Kisan AI assistant','किसान AI सहायक','किसान AI सहाय्यक'],
+['ask_ph','Type your question','अपना सवाल लिखें','तुमचा प्रश्न लिहा'],
+['read_aloud','Read aloud','सुनाएँ','वाचून दाखवा'],
+['welcome','Hello! I am Kisan AI. Ask me about crops, soil, water, pests, storage or government schemes. You can type or tap the microphone.','नमस्ते! मैं किसान AI हूँ। फसल, मिट्टी, पानी, कीट, भंडारण या सरकारी योजनाओं के बारे में पूछिए। टाइप करें या माइक दबाएँ।','नमस्कार! मी किसान AI आहे. पीक, माती, पाणी, कीड, साठवण किंवा सरकारी योजनांबद्दल विचारा. टाइप करा किंवा माइक दाबा.'],
+['thinking','Thinking…','सोच रहा हूँ…','विचार करत आहे…'],
+['listening','Listening…','सुन रहा हूँ…','ऐकत आहे…'],
+['mic_na','Voice typing is not available here. Use the microphone on your keyboard.','यहाँ वॉइस टाइपिंग उपलब्ध नहीं है। कीबोर्ड का माइक इस्तेमाल करें।','येथे व्हॉइस टायपिंग उपलब्ध नाही. कीबोर्डचा माइक वापरा.'],
+['err_blocked','AI is not available here, or permission was not given. Please allow it and try again.','AI यहाँ उपलब्ध नहीं है या अनुमति नहीं मिली। अनुमति देकर फिर कोशिश करें।','AI येथे उपलब्ध नाही किंवा परवानगी मिळाली नाही. परवानगी देऊन पुन्हा प्रयत्न करा.'],
+['err_rate','Too many requests. Wait a minute and try again.','बहुत ज़्यादा अनुरोध। एक मिनट रुककर फिर कोशिश करें।','खूप विनंत्या. एक मिनिट थांबून पुन्हा प्रयत्न करा.'],
+['err_generic','Could not get an answer. Please try again.','जवाब नहीं मिल सका। फिर कोशिश करें।','उत्तर मिळाले नाही. पुन्हा प्रयत्न करा.'],
+['err_img','Photo analysis is not available in this view.','इस व्यू में फोटो जाँच उपलब्ध नहीं है।','या व्ह्यूमध्ये फोटो तपासणी उपलब्ध नाही.'],
+['err_imgbad','This photo could not be read. Try another one.','यह फोटो पढ़ी नहीं जा सकी। दूसरी फोटो आज़माएँ।','हा फोटो वाचता आला नाही. दुसरा फोटो वापरून पहा.'],
+['scan_title','Crop doctor','फसल डॉक्टर','पीक डॉक्टर'],
+['scan_hint','Take a clear, close photo of one affected leaf in daylight.','दिन की रोशनी में प्रभावित पत्ती की साफ़, पास से फोटो लें।','दिवसाच्या प्रकाशात बाधित पानाचा स्पष्ट, जवळून फोटो घ्या.'],
+['btn_take','Take photo','फोटो लें','फोटो घ्या'],
+['btn_pick','Choose photo','फोटो चुनें','फोटो निवडा'],
+['btn_analyze','Check for disease','रोग की जाँच करें','रोगाची तपासणी करा'],
+['crop_opt','Crop (optional)','फसल (वैकल्पिक)','पीक (ऐच्छिक)'],
+['crop_ph','for example tomato or wheat','जैसे टमाटर या गेहूँ','उदा. टोमॅटो किंवा गहू'],
+['analyzing','Analysing the photo…','फोटो की जाँच हो रही है…','फोटो तपासत आहे…'],
+['res_crop','Crop','फसल','पीक'],
+['res_sev','Severity','गंभीरता','तीव्रता'],['res_conf','Confidence','भरोसा','खात्री'],
+['h_symp','What the photo shows','फोटो में क्या दिखता है','फोटोत काय दिसते'],
+['h_cause','Likely cause','संभावित कारण','संभाव्य कारण'],
+['h_org','Organic and low-cost steps','जैविक और कम खर्च वाले उपाय','सेंद्रिय व कमी खर्चाचे उपाय'],
+['h_chem','If chemicals are needed','रसायन ज़रूरी हो तो','रसायन आवश्यक असल्यास'],
+['h_prev','Prevention','रोकथाम','प्रतिबंध'],
+['expert','Confirm with a local agriculture officer or KVK before spraying. Follow the product label for the dose.','छिड़काव से पहले स्थानीय कृषि अधिकारी या KVK से पुष्टि करें। मात्रा के लिए उत्पाद का लेबल देखें।','फवारणीपूर्वी स्थानिक कृषी अधिकारी किंवा KVK कडून खात्री करा. मात्रेसाठी उत्पादनाचे लेबल पाहा.'],
+['listen','Listen','सुनें','ऐका'],['stop_l','Stop','रोकें','थांबवा'],
+['hl_healthy','Healthy','स्वस्थ','निरोगी'],['hl_disease','Disease','रोग','रोग'],['hl_pest','Pest','कीट','कीड'],['hl_nutrient','Nutrient problem','पोषक तत्व की कमी','अन्नद्रव्य कमतरता'],['hl_stress','Stress','तनाव','ताण'],['hl_unclear','Unclear','अस्पष्ट','अस्पष्ट'],
+['sv_none','None','नहीं','नाही'],['sv_mild','Mild','हल्का','सौम्य'],['sv_moderate','Moderate','मध्यम','मध्यम'],['sv_severe','Severe','गंभीर','तीव्र'],
+['cf_low','Low','कम','कमी'],['cf_medium','Medium','मध्यम','मध्यम'],['cf_high','High','उच्च','जास्त'],
+['bz_title','e-Bazaar','ई-बाज़ार','ई-बाजार'],
+['bz_note','Direct from farmers. No middleman commission.','सीधे किसान से। बिचौलिए का कमीशन नहीं।','थेट शेतकऱ्याकडून. दलालाचे कमिशन नाही.'],
+['buy','Buy','खरीदें','खरेदी'],['sell','Sell','बेचें','विक्री'],['all','All','सभी','सर्व'],
+['avail','available','उपलब्ध','उपलब्ध'],['market','Market','बाज़ार','बाजार'],['you','You','आप','तुम्ही'],
+['fair','Fair price','उचित भाव','योग्य भाव'],['above','Above market','बाज़ार से ऊपर','बाजारापेक्षा जास्त'],['below','Below market','बाज़ार से कम','बाजारापेक्षा कमी'],
+['add','Add 10 kg','10 किलो जोड़ें','१० किलो जोडा'],
+['view_cart','View cart','कार्ट देखें','कार्ट पहा'],['items','items','वस्तुएँ','वस्तू'],
+['cart_h','Your cart','आपकी कार्ट','तुमची कार्ट'],['cart_empty','Your cart is empty.','आपकी कार्ट खाली है।','तुमची कार्ट रिकामी आहे.'],
+['back','Back to grains','अनाज पर वापस','धान्याकडे परत'],
+['subtotal','Grain total','अनाज का कुल','धान्याची एकूण रक्कम'],['delivery','Delivery','डिलीवरी','डिलिव्हरी'],['free','Free','मुफ़्त','मोफत'],['total','Total','कुल','एकूण'],
+['min_note','Minimum 10 kg per grain. Delivery is free above ₹1,500.','प्रत्येक अनाज के लिए कम से कम 10 किलो। ₹1,500 से ऊपर डिलीवरी मुफ़्त।','प्रत्येक धान्याचे किमान १० किलो. ₹1,500 वरील डिलिव्हरी मोफत.'],
+['place','Place order','ऑर्डर करें','ऑर्डर द्या'],
+['placed','Order placed','ऑर्डर हो गया','ऑर्डर दिली'],
+['demo','Demo only: no payment is taken and no real order is sent.','सिर्फ़ डेमो: कोई भुगतान नहीं लिया गया और कोई असली ऑर्डर नहीं भेजा गया।','फक्त डेमो: कोणतेही पेमेंट घेतले नाही आणि खरी ऑर्डर पाठवली नाही.'],
+['my_orders','My orders','मेरे ऑर्डर','माझ्या ऑर्डर'],
+['sell_h','List your grain','अपना अनाज सूचीबद्ध करें','तुमचे धान्य नोंदवा'],
+['f_crop','Grain','अनाज','धान्य'],['f_qty','Quantity (quintal)','मात्रा (क्विंटल)','प्रमाण (क्विंटल)'],['f_price','Your price (₹ per quintal)','आपका भाव (₹ प्रति क्विंटल)','तुमचा भाव (₹ प्रति क्विंटल)'],['f_place','Village and district','गाँव और ज़िला','गाव आणि जिल्हा'],
+['fair_range','Fair range for this grain, per quintal','इस अनाज की उचित सीमा, प्रति क्विंटल','या धान्याची योग्य मर्यादा, प्रति क्विंटल'],
+['publish','Publish listing','लिस्टिंग डालें','यादी प्रकाशित करा'],
+['listed','Listing published. It now appears under Buy.','लिस्टिंग प्रकाशित हो गई। यह अब ‘खरीदें’ में दिखेगी।','यादी प्रकाशित झाली. ती आता ‘खरेदी’ मध्ये दिसेल.'],
+['too_high','Price is above the fair range. Lower it to {x} or less to publish.','भाव उचित सीमा से ऊपर है। प्रकाशित करने के लिए इसे {x} या उससे कम करें।','भाव योग्य मर्यादेपेक्षा जास्त आहे. प्रकाशित करण्यासाठी तो {x} किंवा कमी करा.'],
+['too_low','Price is below the fair range. You may be underselling.','भाव उचित सीमा से कम है। आप कम दाम पर बेच रहे हो सकते हैं।','भाव योग्य मर्यादेपेक्षा कमी आहे. तुम्ही कमी भावात विकत असाल.'],
+['in_range','Price is within the fair range.','भाव उचित सीमा के भीतर है।','भाव योग्य मर्यादेत आहे.'],
+['need_all','Fill in quantity, price and village.','मात्रा, भाव और गाँव भरें।','प्रमाण, भाव आणि गाव भरा.'],
+['about_h','About Kisan AI','किसान AI के बारे में','किसान AI बद्दल'],
+['about_p','Kisan AI is a farmer\'s companion app. It answers crop questions by text or voice, finds plant diseases from a leaf photo, and lets farmers sell grain directly to customers at fair prices.','किसान AI किसानों का साथी ऐप है। यह टेक्स्ट या आवाज़ से फसल के सवालों के जवाब देता है, पत्ती की फोटो से पौधों के रोग पहचानता है, और किसानों को उचित दाम पर सीधे ग्राहकों को अनाज बेचने देता है।','किसान AI हे शेतकऱ्याचे साथीदार अॅप आहे. ते मजकूर किंवा आवाजाने पिकांच्या प्रश्नांची उत्तरे देते, पानाच्या फोटोवरून रोग ओळखते आणि शेतकऱ्यांना योग्य भावात थेट ग्राहकांना धान्य विकू देते.']
+];
+var I={en:{},hi:{},mr:{}};
+ROWS.forEach(function(r){I.en[r[0]]=r[1];I.hi[r[0]]=r[2];I.mr[r[0]]=r[3]});
+var t=function(k,v){var s=(I[lang]&&I[lang][k]!=null)?I[lang][k]:(I.en[k]!=null?I.en[k]:k);if(v)for(var x in v)s=s.replace('{'+x+'}',v[x]);return s};
+
+var TIPS=[
+['Water in the early morning to cut evaporation and fungal risk.','सुबह जल्दी सिंचाई करें, इससे वाष्पीकरण और फफूँद का खतरा घटता है।','पहाटे लवकर पाणी द्या, त्यामुळे बाष्पीभवन आणि बुरशीचा धोका कमी होतो.'],
+['Dry grain to 12% moisture or less before storing it.','भंडारण से पहले अनाज को 12% या उससे कम नमी तक सुखाएँ।','साठवणीपूर्वी धान्य १२% किंवा त्यापेक्षा कमी ओलाव्यापर्यंत वाळवा.'],
+['Walk your field every week. Spotting a problem early makes treatment cheaper.','हर हफ्ते खेत का निरीक्षण करें। जल्दी पहचान से इलाज सस्ता पड़ता है।','दर आठवड्याला शेताची पाहणी करा. लवकर ओळख झाल्यास उपचार स्वस्त पडतो.']
+];
+var CHIPS=[
+['When should I sow wheat?','गेहूँ की बुवाई कब करें?','गहू पेरणी कधी करावी?'],
+['How can I reduce fertilizer cost?','खाद का खर्च कैसे घटाएँ?','खताचा खर्च कसा कमी करावा?'],
+['The leaves of my crop are turning yellow','फसल की पत्तियाँ पीली पड़ रही हैं','पिकाची पाने पिवळी पडत आहेत'],
+['Which government schemes help farmers?','किसानों के लिए कौन सी सरकारी योजनाएँ हैं?','शेतकऱ्यांसाठी कोणत्या सरकारी योजना आहेत?']
+];
+var LI={en:0,hi:1,mr:2};
+
+/* ---------- data (sample) ---------- */
+var GR={
+ wheat:{ref:2600,en:'Wheat',hi:'गेहूँ',mr:'गहू'},
+ rice:{ref:3400,en:'Rice',hi:'चावल',mr:'तांदूळ'},
+ bajra:{ref:2650,en:'Bajra',hi:'बाजरा',mr:'बाजरी'},
+ jowar:{ref:3400,en:'Jowar',hi:'ज्वार',mr:'ज्वारी'},
+ maize:{ref:2250,en:'Maize',hi:'मक्का',mr:'मका'},
+ soybean:{ref:4700,en:'Soybean',hi:'सोयाबीन',mr:'सोयाबीन'},
+ tur:{ref:7600,en:'Tur dal',hi:'तुअर दाल',mr:'तूर डाळ'},
+ chana:{ref:5600,en:'Chana',hi:'चना',mr:'हरभरा'},
+ moong:{ref:8200,en:'Moong',hi:'मूँग',mr:'मूग'}
+};
+var gname=function(k){return GR[k][lang]};
+var band=function(k){var r=GR[k].ref;return {lo:Math.round(r*0.92/10)*10,hi:Math.round(r*1.12/10)*10}};
+var SAMPLE=[
+ {id:'s1',g:'wheat',who:'Sunita Patil',at:'Baramati, Pune',q:120,p:2640,note:'Sharbati'},
+ {id:'s2',g:'wheat',who:'Harjeet Singh',at:'Karnal, Haryana',q:300,p:2720,note:'HD-2967'},
+ {id:'s3',g:'rice',who:'Ramesh Yadav',at:'Gondia, Maharashtra',q:80,p:3520,note:'Non-basmati'},
+ {id:'s4',g:'bajra',who:'Kavita Shinde',at:'Ahmednagar',q:60,p:2700,note:''},
+ {id:'s5',g:'jowar',who:'Dnyaneshwar More',at:'Solapur',q:90,p:3380,note:'Rabi'},
+ {id:'s6',g:'soybean',who:'Mahesh Jadhav',at:'Latur',q:150,p:4650,note:''},
+ {id:'s7',g:'tur',who:'Anil Kale',at:'Akola',q:45,p:7500,note:'Whole tur'},
+ {id:'s8',g:'chana',who:'Prakash Bhosale',at:'Nanded',q:70,p:5700,note:''},
+ {id:'s9',g:'maize',who:'Lalita Devi',at:'Davangere, Karnataka',q:200,p:2300,note:''},
+ {id:'s10',g:'moong',who:'Rekha Gaikwad',at:'Jalgaon',q:30,p:8300,note:''}
+];
+var mine=LS.get('ka_mine',[]);
+var orders=LS.get('ka_orders',[]);
+var cart={};            // id -> kg
+var bz={view:'buy',filter:'all',last:null};
+var inr=function(n){return '₹'+new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(n)};
+var inr2=function(n){return '₹'+new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)};
+var all=function(){return mine.concat(SAMPLE)};
+var find=function(id){return all().filter(function(x){return x.id===id})[0]};
+
+/* ---------- AI access ---------- */
+var samplePromise=null;
+function getSample(){
+  if(!samplePromise) samplePromise=(async function(){
+    try{ return (window.claude&&window.claude.use)?await window.claude.use('sample'):null }catch(e){ return null }
+  })();
+  return samplePromise;
+}
+function errKey(e){
+  var c=e&&e.code;
+  if(c==='not_granted'||c==='sampling_disabled'||c==='not_declared'||c==='capability_disabled'||c==='capability_removed') return 'err_blocked';
+  if(c==='rate_limited') return 'err_rate';
+  if(c==='images_unavailable') return 'err_img';
+  if(c==='image_rejected') return 'err_imgbad';
+  return 'err_generic';
+}
+
+/* ---------- speech out ---------- */
+var speaking=false;
+function speak(text){
+  try{
+    var ss=window.speechSynthesis; if(!ss) return;
+    ss.cancel();
+    var u=new SpeechSynthesisUtterance(text); u.lang=LANGS[lang].tts; u.rate=0.95;
+    u.onend=u.onerror=function(){speaking=false};
+    speaking=true; ss.speak(u);
+  }catch(e){}
+}
+function hush(){try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}speaking=false}
+
+/* ---------- navigation ---------- */
+var SCREENS=['home','ask','scan','bazaar','more'];
+var cur='home';
+function show(id){
+  if(SCREENS.indexOf(id)<0) id='home';
+  cur=id;
+  SCREENS.forEach(function(s){$('#s-'+s).hidden=(s!==id)});
+  $$('.tab').forEach(function(b){ if(b.dataset.tab===id) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') });
+  if(id!=='ask') hush();
+  docks(); window.scrollTo(0,0);
+}
+function go(id){ show(id); try{ if(location.hash!=='#'+id) location.hash=id }catch(e){} }
+function docks(){
+  $('#composer').hidden=(cur!=='ask');
+  var n=Object.keys(cart).length;
+  $('#cartbar').hidden=!(cur==='bazaar'&&bz.view==='buy'&&n>0);
+  if(n){ $('#cartbar-txt').textContent=t('view_cart')+' · '+n+' '+t('items')+' · '+inr(cartTotals().sub) }
+}
+window.addEventListener('hashchange',function(){show((location.hash||'#home').slice(1))});
+
+/* ---------- language ---------- */
+function applyLang(){
+  document.documentElement.lang=lang;
+  $$('[data-i18n]').forEach(function(e){e.textContent=t(e.dataset.i18n)});
+  $$('[data-ph]').forEach(function(e){e.placeholder=t(e.dataset.ph)});
+  $$('.langs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===lang))});
+  renderHome(); renderChips(); $('#welcome').textContent=t('welcome');
+  renderFilters(); renderListings(); renderCart(); renderSell(); renderResult(); docks();
+}
+
+/* ---------- home ---------- */
+function renderHome(){
+  $('#strip').innerHTML=Object.keys(GR).map(function(k){return '<div class="pc"><b>'+esc(gname(k))+'</b><div class="v">'+inr(GR[k].ref)+'</div></div>'}).join('');
+  $('#tip').textContent=TIPS[new Date().getDate()%TIPS.length][LI[lang]];
+}
+
+/* ---------- ask ---------- */
+var turns=[], askCtl=null, busy=false, autoSpeak=LS.get('ka_speak',false);
+function renderChips(){
+  var box=$('#chips'); if(turns.length){box.innerHTML='';return}
+  box.innerHTML=CHIPS.map(function(c,i){return '<button class="chip" data-q="'+i+'">'+esc(c[LI[lang]])+'</button>'}).join('');
+}
+$('#chips').addEventListener('click',function(e){var b=e.target.closest('[data-q]');if(b)ask(CHIPS[+b.dataset.q][LI[lang]])});
+function setSpeakBtn(){$('#autospeak').setAttribute('aria-pressed',String(autoSpeak))}
+$('#autospeak').addEventListener('click',function(){autoSpeak=!autoSpeak;LS.set('ka_speak',autoSpeak);setSpeakBtn();if(!autoSpeak)hush()});
+function addMsg(role,text){
+  var d=document.createElement('div'); d.className='msg '+role; d.textContent=text; $('#log').appendChild(d); return d;
+}
+function addListen(bub,text){
+  var a=document.createElement('div'); a.className='acts';
+  var b=document.createElement('button'); b.className='btn ghost small'; b.type='button';
+  b.innerHTML='<svg class="ic"><use href="#i-speaker"/></svg><span>'+esc(t('listen'))+'</span>';
+  b.addEventListener('click',function(){ if(speaking) hush(); else speak(text) });
+  a.appendChild(b); bub.appendChild(a);
+}
+function rules(){
+  return 'You are Kisan AI, a friendly farm advisor for small and marginal farmers in India. '
+   +'Reply in '+LANGS[lang].name+'. Write plain text only: no markdown, no asterisks, no tables. '
+   +'Keep answers under 120 words with short sentences, and use at most 5 short numbered steps when steps help. '
+   +'Give practical, low-cost advice for Indian conditions and seasons. '
+   +'Never give exact pesticide doses; name the type of product and tell the farmer to follow the label and confirm with the local Krishi Vigyan Kendra (KVK) or agriculture officer. '
+   +'If asked for today\'s mandi prices, say live prices are not available in this app and point to eNAM or Agmarknet. '
+   +'For government schemes (PM-KISAN, PMFBY crop insurance, Soil Health Card, Kisan Credit Card), share only what you are confident about and tell the farmer to verify details at the local agriculture office or the official portal. '
+   +'If the question is not about farming, rural life, markets or schemes, politely steer back. If you are unsure, say so.';
+}
+async function ask(q){
+  q=(q||'').trim(); if(!q||busy) return;
+  hush(); $('#q').value='';
+  addMsg('user',q);
+  var b=addMsg('ai pending',t('thinking')); b.scrollIntoView({block:'end'});
+  var sample=await getSample();
+  if(!sample){ b.className='msg ai'; b.textContent=t('err_blocked'); return }
+  turns.push({role:'user',content:q}); renderChips();
+  askCtl=new AbortController(); setBusy(true);
+  try{
+    var input=[{role:'user',content:rules()}].concat(turns.slice(-12));
+    var res=await sample(input,{cache:false,modelTier:'quick',signal:askCtl.signal,
+      onText:function(u){b.className='msg ai';b.textContent=u.text;b.scrollIntoView({block:'end'})}});
+    turns.push({role:'assistant',content:res.text});
+    addListen(b,res.text); if(autoSpeak) speak(res.text);
+  }catch(e){
+    if(e&&e.text){ turns.push({role:'assistant',content:e.text}); b.className='msg ai'; b.textContent=e.text }
+    else { turns.pop(); b.className='msg ai'; b.textContent=(e&&e.code==='cancelled')?'…':t(errKey(e)); if(!turns.length) renderChips() }
+  }finally{ setBusy(false); askCtl=null }
+}
+function setBusy(on){busy=on;$('#send').hidden=on;$('#stop').hidden=!on}
+$('#stop').addEventListener('click',function(){if(askCtl)askCtl.abort()});
+$('#askform').addEventListener('submit',function(e){e.preventDefault();ask($('#q').value)});
+
+/* voice in */
+var dict=null, sr=null;
+function note(msg){var n=$('#micnote');n.textContent=msg||'';n.hidden=!msg}
+function setMic(on){$('#mic').classList.toggle('on',on);note(on?t('listening'):'')}
+(async function(){
+  try{
+    if(!(window.claude&&window.claude.use)) return;
+    dict=await window.claude.use('dictation'); if(!dict) return;
+    var base='';
+    dict.onPartial(function(e){ if(e.text) $('#q').value=(base+' '+e.text).trim() });
+    dict.onFinal(function(e){ base=(base+e.text); $('#q').value=base.trim() });
+    dict.onState(function(e){ if(e.state==='starting'||e.state==='listening'){ if(!$('#mic').classList.contains('on')){ base=$('#q').value } setMic(true) } else setMic(false) });
+  }catch(e){ dict=null }
+})();
+$('#mic').addEventListener('click',function(){
+  if(dict){
+    if(dict.active()){ dict.stop(); return }
+    var o=LANGS[lang].dict?{language:LANGS[lang].dict}:undefined;
+    dict.start(o).catch(function(e){ if(e&&e.code!=='stopped'&&e.code!=='dismissed') note(t('mic_na')) });
+    return;
+  }
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ note(t('mic_na')); return }
+  if(sr){ try{sr.stop()}catch(e){} return }
+  try{
+    sr=new SR(); sr.lang=LANGS[lang].stt; sr.interimResults=true; sr.continuous=false;
+    var base=$('#q').value;
+    sr.onresult=function(e){var s='';for(var i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;$('#q').value=(base+' '+s).trim()};
+    sr.onerror=function(){note(t('mic_na'));sr=null;$('#mic').classList.remove('on')};
+    sr.onstart=function(){setMic(true)};
+    sr.onend=function(){ if($('#micnote').textContent===t('listening')) setMic(false); sr=null; $('#mic').classList.remove('on') };
+    sr.start();
+  }catch(e){ note(t('mic_na')); sr=null }
+});
+
+/* ---------- scan ---------- */
+var photo=null, scanCtl=null, lastResult=null, previewUrl=null;
+function setPhoto(f){
+  if(!f) return;
+  photo=f; if(previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl=URL.createObjectURL(f);
+  var im=$('#preview'); im.src=previewUrl; im.hidden=false; $('#drop-hint').hidden=true;
+  $('#analyze').disabled=false; lastResult=null; $('#result').innerHTML='';
+}
+$('#b-take').addEventListener('click',function(){$('#f-take').click()});
+$('#b-pick').addEventListener('click',function(){$('#f-pick').click()});
+$('#f-take').addEventListener('change',function(e){setPhoto(e.target.files[0]);e.target.value=''});
+$('#f-pick').addEventListener('change',function(e){setPhoto(e.target.files[0]);e.target.value=''});
+function setScanBusy(on){$('#analyze').disabled=on||!photo;$('#scan-stop').hidden=!on}
+$('#scan-stop').addEventListener('click',function(){if(scanCtl)scanCtl.abort()});
+function msgCard(key){return '<div class="card note bad">'+esc(t(key))+'</div>'}
+async function analyze(){
+  if(!photo) return;
+  var out=$('#result'); hush();
+  var sample=await getSample();
+  if(!sample){ out.innerHTML=msgCard('err_blocked'); return }
+  var caps=null; try{caps=await sample.limits()}catch(e){}
+  if(!caps||!caps.images){ out.innerHTML=msgCard('err_img'); return }
+  var crop=$('#crop').value.trim();
+  var prompt='You are an expert plant pathologist helping an Indian farmer. Look at the attached photo of a crop. '
+   +(crop?'The farmer says the crop is: '+crop+'. ':'')
+   +'Write every text value in '+LANGS[lang].name+'. Reply with only one JSON object with these keys: '
+   +'"is_plant" (true or false), "crop" (best guess, or empty string), '
+   +'"health" (one of healthy, disease, pest, nutrient, stress, unclear), '
+   +'"issue" (most likely problem name, or "None"), '
+   +'"confidence" (one of low, medium, high), "severity" (one of none, mild, moderate, severe), '
+   +'"symptoms" (up to 4 short strings describing what is visible in the photo), '
+   +'"likely_cause" (one short sentence), '
+   +'"organic_steps" (up to 4 short low-cost steps), '
+   +'"chemical_steps" (up to 3 short items naming only the product type or active ingredient group, never a dose), '
+   +'"prevention" (up to 3 short items). '
+   +'If the photo is not a plant or is too blurry, set is_plant to false or health to "unclear", say so in likely_cause, and ask for a clearer close-up in organic_steps. '
+   +'Never invent a disease when unsure; use low confidence instead.';
+  scanCtl=new AbortController(); setScanBusy(true);
+  out.innerHTML='<div class="card row"><div class="spin"></div><span>'+esc(t('analyzing'))+'</span></div>';
+  try{
+    lastResult=await sample.json(prompt,{images:photo,modelTier:'default',signal:scanCtl.signal});
+    renderResult();
+  }catch(e){
+    out.innerHTML=(e&&e.code==='cancelled')?'':msgCard(errKey(e));
+  }finally{ setScanBusy(false); scanCtl=null }
+}
+$('#analyze').addEventListener('click',analyze);
+var arr=function(x){return Array.isArray(x)?x.filter(Boolean).map(String).slice(0,6):[]};
+function resultText(d){
+  return [d.issue,d.likely_cause].concat(arr(d.organic_steps)).filter(Boolean).join('. ');
+}
+function renderResult(){
+  var d=lastResult, out=$('#result'); if(!d||typeof d!=='object') return;
+  var L=function(k,a){return a.length?'<h4>'+esc(t(k))+'</h4><ul>'+a.map(function(i){return '<li>'+esc(i)+'</li>'}).join('')+'</ul>':''};
+  var h=['healthy','disease','pest','nutrient','stress','unclear'].indexOf(d.health)>=0?d.health:'unclear';
+  var cls=h==='healthy'?'':(h==='disease'||h==='pest'?'bad':'warn');
+  var sv=['none','mild','moderate','severe'].indexOf(d.severity)>=0?d.severity:'none';
+  var cf=['low','medium','high'].indexOf(d.confidence)>=0?d.confidence:'low';
+  out.innerHTML='<div class="card res">'
+   +'<div class="rowb"><div><div class="muted small">'+esc(t('res_crop'))+'</div><h3>'+esc(d.crop||'?')+'</h3></div><span class="badge '+cls+'">'+esc(t('hl_'+h))+'</span></div>'
+   +(d.issue?'<p style="margin-top:8px"><b>'+esc(d.issue)+'</b></p>':'')
+   +'<p class="muted small">'+esc(t('res_sev'))+': '+esc(t('sv_'+sv))+' · '+esc(t('res_conf'))+': '+esc(t('cf_'+cf))+'</p>'
+   +L('h_symp',arr(d.symptoms))
+   +(d.likely_cause?'<h4>'+esc(t('h_cause'))+'</h4><p>'+esc(d.likely_cause)+'</p>':'')
+   +L('h_org',arr(d.organic_steps))+L('h_chem',arr(d.chemical_steps))+L('h_prev',arr(d.prevention))
+   +'<p class="note" style="margin-top:12px">'+esc(t('expert'))+'</p>'
+   +'<button class="btn ghost small" id="speakres" style="margin-top:10px"><svg class="ic"><use href="#i-speaker"/></svg><span>'+esc(t('listen'))+'</span></button>'
+   +'</div>';
+}
+$('#result').addEventListener('click',function(e){
+  if(e.target.closest('#speakres')&&lastResult){ if(speaking) hush(); else speak(resultText(lastResult)) }
+});
+
+/* ---------- e-bazaar ---------- */
+function setView(v){
+  bz.view=v;
+  $('#bz-buy').hidden=v!=='buy'; $('#bz-cart').hidden=v!=='cart'; $('#bz-sell').hidden=v!=='sell';
+  $('#seg-buy').setAttribute('aria-pressed',String(v!=='sell'));
+  $('#seg-sell').setAttribute('aria-pressed',String(v==='sell'));
+  if(v==='cart') renderCart();
+  docks(); window.scrollTo(0,0);
+}
+$('#seg-buy').addEventListener('click',function(){setView('buy')});
+$('#seg-sell').addEventListener('click',function(){setView('sell')});
+$('#open-cart').addEventListener('click',function(){bz.last=null;setView('cart')});
+function renderFilters(){
+  var ks=['all'].concat(Object.keys(GR));
+  $('#filters').innerHTML=ks.map(function(k){
+    return '<button class="chip" data-f="'+k+'" aria-pressed="'+(bz.filter===k)+'">'+esc(k==='all'?t('all'):gname(k))+'</button>';
+  }).join('');
+}
+$('#filters').addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(b){bz.filter=b.dataset.f;renderFilters();renderListings()}});
+function stepper(id,kg){
+  return '<div class="step"><button data-act="dec" data-id="'+id+'" aria-label="-10 kg"><svg class="ic"><use href="#i-minus"/></svg></button><output>'+kg+' kg</output><button data-act="inc" data-id="'+id+'" aria-label="+10 kg"><svg class="ic"><use href="#i-plus"/></svg></button></div>';
+}
+function renderListings(){
+  var list=all().filter(function(x){return bz.filter==='all'||x.g===bz.filter});
+  $('#listings').innerHTML=list.map(function(x){
+    var b=band(x.g), ref=GR[x.g].ref, own=x.id.charAt(0)==='u';
+    var badge=x.p>b.hi?'<span class="badge bad">'+esc(t('above'))+'</span>':(x.p<b.lo?'<span class="badge warn">'+esc(t('below'))+'</span>':'<span class="badge">'+esc(t('fair'))+'</span>');
+    var kg=cart[x.id];
+    return '<article class="item">'
+     +'<div class="rowb"><h3>'+esc(gname(x.g))+(x.note?' <span class="muted small" style="font-weight:500">'+esc(x.note)+'</span>':'')+'</h3>'+badge+'</div>'
+     +'<p class="small muted">'+esc(own?t('you'):x.who)+' · '+esc(x.at)+'</p>'
+     +'<div class="rowb"><div class="price">'+inr2(x.p/100)+'<small> /kg</small></div><div class="small muted" style="text-align:right">'+esc(t('market'))+' '+inr2(ref/100)+'/kg<br>'+x.q+' qtl '+esc(t('avail'))+'</div></div>'
+     +(kg?stepper(x.id,kg):'<button class="btn small" data-act="add" data-id="'+x.id+'"><svg class="ic"><use href="#i-plus"/></svg><span>'+esc(t('add'))+'</span></button>')
+     +'</article>';
+  }).join('');
+}
+function bump(id,delta){
+  var x=find(id); if(!x) return;
+  var kg=(cart[id]||0)+delta, max=x.q*100;
+  if(kg<=0) delete cart[id]; else cart[id]=Math.min(kg,max);
+  renderListings(); renderCart(); docks();
+}
+function onAct(e){
+  var b=e.target.closest('[data-act]'); if(!b) return;
+  var id=b.dataset.id, a=b.dataset.act;
+  if(a==='add') bump(id,10); else if(a==='inc') bump(id,10); else if(a==='dec') bump(id,-10);
+}
+$('#listings').addEventListener('click',onAct);
+$('#bz-cart').addEventListener('click',function(e){
+  onAct(e);
+  if(e.target.closest('#c-back')) setView('buy');
+  if(e.target.closest('#c-place')) placeOrder();
+});
+function cartTotals(){
+  var sub=0; Object.keys(cart).forEach(function(id){var x=find(id); if(x) sub+=cart[id]*x.p/100});
+  var del=sub>0&&sub<1500?50:0; return {sub:sub,del:del,total:sub+del};
+}
+function placeOrder(){
+  var ids=Object.keys(cart); if(!ids.length) return;
+  var c=cartTotals();
+  var o={id:'KA'+String(Date.now()).slice(-6),total:c.total,date:new Date().toISOString().slice(0,10),
+    lines:ids.map(function(id){var x=find(id);return {g:x.g,kg:cart[id],amt:cart[id]*x.p/100}})};
+  orders.unshift(o); orders=orders.slice(0,20); LS.set('ka_orders',orders);
+  cart={}; bz.last=o; renderListings(); renderCart(); docks();
+}
+function renderCart(){
+  var box=$('#bz-cart'); var ids=Object.keys(cart), h='';
+  h+='<button class="btn ghost small" id="c-back" style="align-self:flex-start">'+esc(t('back'))+'</button>';
+  if(bz.last){
+    h+='<div class="card"><div class="rowb"><h3>'+esc(t('placed'))+'</h3><span class="badge">'+esc(bz.last.id)+'</span></div>'
+     +'<p class="small muted" style="margin-top:6px">'+esc(t('demo'))+'</p></div>';
+  }
+  h+='<h2>'+esc(t('cart_h'))+'</h2>';
+  if(!ids.length){ h+='<p class="muted">'+esc(t('cart_empty'))+'</p>' }
+  else{
+    h+='<div class="lst">'+ids.map(function(id){
+      var x=find(id); if(!x) return '';
+      return '<div class="item"><div class="rowb"><h3>'+esc(gname(x.g))+'</h3><b style="font-variant-numeric:tabular-nums">'+inr2(cart[id]*x.p/100)+'</b></div>'
+       +'<p class="small muted">'+esc(x.id.charAt(0)==='u'?t('you'):x.who)+' · '+inr2(x.p/100)+'/kg</p>'+stepper(id,cart[id])+'</div>';
+    }).join('')+'</div>';
+    var c=cartTotals();
+    h+='<div class="card stack" style="gap:8px"><div class="sum"><span>'+esc(t('subtotal'))+'</span><span>'+inr2(c.sub)+'</span></div>'
+     +'<div class="sum"><span>'+esc(t('delivery'))+'</span><span>'+(c.del?inr2(c.del):esc(t('free')))+'</span></div>'
+     +'<div class="sum total"><span>'+esc(t('total'))+'</span><span>'+inr2(c.total)+'</span></div>'
+     +'<p class="note">'+esc(t('min_note'))+'</p>'
+     +'<button class="btn block" id="c-place">'+esc(t('place'))+'</button></div>';
+  }
+  if(orders.length){
+    h+='<h2 style="margin-top:8px">'+esc(t('my_orders'))+'</h2><div class="lst">'+orders.slice(0,5).map(function(o){
+      return '<div class="item"><div class="rowb"><b>'+esc(o.id)+'</b><span class="small muted">'+esc(o.date)+'</span></div>'
+       +'<p class="small">'+o.lines.map(function(l){return esc(gname(l.g))+' '+l.kg+' kg'}).join(', ')+'</p>'
+       +'<b style="font-variant-numeric:tabular-nums">'+inr2(o.total)+'</b></div>';
+    }).join('')+'</div>';
+  }
+  box.innerHTML=h;
+}
+
+/* sell */
+function renderSell(){
+  var sel=$('#sl-crop'), keep=sel.value||'wheat';
+  sel.innerHTML=Object.keys(GR).map(function(k){return '<option value="'+k+'">'+esc(gname(k))+'</option>'}).join('');
+  sel.value=GR[keep]?keep:'wheat';
+  sellCheck(false);
+}
+function sellCheck(showNeed){
+  var k=$('#sl-crop').value||'wheat', b=band(k), p=parseFloat($('#sl-price').value);
+  $('#sl-range').textContent=inr(b.lo)+' – '+inr(b.hi)+'  ('+t('market')+' '+inr(GR[k].ref)+')';
+  var m=$('#sl-msg'); m.className='note'; m.textContent='';
+  if(p>0){
+    if(p>b.hi){ m.className='note bad'; m.textContent=t('too_high',{x:inr(b.hi)}) }
+    else if(p<b.lo){ m.textContent=t('too_low') }
+    else m.textContent=t('in_range');
+  }
+  return {k:k,b:b,p:p};
+}
+['#sl-crop','#sl-price'].forEach(function(s){$(s).addEventListener('input',function(){sellCheck()})});
+$('#sl-go').addEventListener('click',function(){
+  var r=sellCheck(), q=parseFloat($('#sl-qty').value), place=$('#sl-place').value.trim();
+  if(!(q>0)||!(r.p>0)||!place){ var m=$('#sl-msg'); m.className='note bad'; m.textContent=t('need_all'); return }
+  if(r.p>r.b.hi) return;
+  mine.unshift({id:'u'+Date.now(),g:r.k,who:'',at:place,q:q,p:r.p,note:''});
+  LS.set('ka_mine',mine);
+  $('#sl-qty').value='';$('#sl-price').value='';$('#sl-place').value='';
+  renderListings();
+  var m2=$('#sl-msg'); m2.className='note'; m2.textContent=t('listed');
+});
+
+/* ---------- wiring ---------- */
+$$('.langs button').forEach(function(b){b.addEventListener('click',function(){lang=b.dataset.lang;LS.set('ka_lang',lang);applyLang()})});
+$$('.tab').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.tab)})});
+$$('[data-go]').forEach(function(b){b.addEventListener('click',function(){
+  if(b.dataset.go==='bazaar') setView(b.dataset.view||'buy');
+  go(b.dataset.go);
+})});
+
+setSpeakBtn(); applyLang(); show((location.hash||'#home').slice(1));
+})();
+</script>
